@@ -5,7 +5,7 @@ Tags: woocommerce,florist,ecommerce
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 7.8.4
+Stable tag: 7.8.5
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl.html
 
@@ -184,6 +184,8 @@ Changelog is kept at [floristpress.org](https://www.floristpress.org/changelog/)
 
 == Upgrade Notice ==
 
+= 7.8.5
+Patches a vulnerability in the Petals Network integration that exposed Petals Exchange credentials - change your Petals Exchange password after updating. This password then needs to be updated within the FloristPress settings.
 = 7.8.4
 Patches a fatal error caused by v7.8.3
 = 7.8.3

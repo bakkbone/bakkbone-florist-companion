@@ -940,6 +940,17 @@ class BKF_Ajax{
 		$pw = base64_decode($password);
 		$rawxml = file_get_contents('php://input');
 		$xml = simplexml_load_string($rawxml);
+		// Only the password is checked: Petals' docs define <member> as the sender's number, which may not be ours.
+		$authenticated = $xml instanceof SimpleXMLElement
+			&& '' !== $pw
+			&& hash_equals($pw, trim((string)$xml->password));
+		if(!$authenticated){
+			if( ob_get_length() ) {
+				ob_clean();
+			}
+			status_header(403);
+			die();
+		}
 		$symbol = '</strong>: ';
 		$plainsymbol = ': ';
 		$xmlarray = json_decode(json_encode((array)$xml), TRUE);
@@ -951,7 +962,10 @@ class BKF_Ajax{
 		$xmlarray['deltime'] = $deltime;
 		$implosion = implode('<br><strong>', array_map(
 			function($k, $v) use($symbol) { 
-				return $k . $symbol . $v;
+				if(is_array($v)){
+					$v = implode(', ', array_filter($v, 'is_scalar'));
+				}
+				return esc_html($k) . $symbol . esc_html($v);
 			}, 
 			array_keys($xmlarray), 
 			array_values($xmlarray)
@@ -1052,7 +1066,7 @@ class BKF_Ajax{
 			$inboundorder = get_posts(array('post_type' => 'bkf_petals_order', 'meta_query' => array($args)));
 			
 			$fullnote = __('<strong>Full transmission from Petals: </strong><br>', 'bakkbone-florist-companion') . '<strong>' . $implosion;
-			$note = '<strong>'.esc_html__('Message received from Petals:', 'bakkbone-florist-companion') . ' </strong><br>' . (string)$xml->notes;
+			$note = '<strong>'.esc_html__('Message received from Petals:', 'bakkbone-florist-companion') . ' </strong><br>' . esc_html((string)$xml->notes);
 			
 			if (!empty($inboundorder)) {
 				$comment_author_email  = 'bkf@';
@@ -1095,7 +1109,7 @@ class BKF_Ajax{
 			if( ob_get_length() ) {
 				ob_clean();
 			}
-			echo '<?xml version "1.0" encoding="UTF-8"?>
+			echo '<?xml version="1.0" encoding="UTF-8"?>
 				<message>
 				<recordtype>02</recordtype>
 				<member>'.$mn.'</member>
