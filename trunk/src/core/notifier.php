@@ -52,13 +52,13 @@ class BKF_Notifier{
 				if (toggle.checked == true){
 					<?php if (bkf_debug(true)) { ?>console.info("<?php esc_html_e('Notifier enabled', 'bakkbone-florist-companion'); ?>");<?php } ?>
 					notifierInterval = setInterval(runNotifierCheck, 30000);
-					var toggleUrl = "<?php echo admin_url('admin-ajax.php?action=bkf_notifier_status&status=1&user='.get_current_user_id()); ?>";
+					var toggleUrl = "<?php echo esc_url_raw(admin_url('admin-ajax.php?action=bkf_notifier_status&status=1&nonce='.wp_create_nonce('bkf'))); ?>";
 					jQuery( function($){ jQuery.ajax({url: toggleUrl, type: 'POST'}); });
 				} else {
 					<?php if (bkf_debug(true)) { ?>console.info("<?php esc_html_e('Notifier disabled', 'bakkbone-florist-companion'); ?>");<?php } ?>
 					if(typeof notifierInterval !== 'undefined'){
 						clearInterval(notifierInterval);
-						var toggleUrl = "<?php echo admin_url('admin-ajax.php?action=bkf_notifier_status&status=0&user='.get_current_user_id()); ?>";
+						var toggleUrl = "<?php echo esc_url_raw(admin_url('admin-ajax.php?action=bkf_notifier_status&status=0&nonce='.wp_create_nonce('bkf'))); ?>";
 						jQuery( function($){ jQuery.ajax({url: toggleUrl, type: 'POST'}); });
 					}
 				}

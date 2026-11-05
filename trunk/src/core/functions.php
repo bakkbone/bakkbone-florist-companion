@@ -1059,7 +1059,8 @@ function bkf_not_nonfloral(){
 		$floralitems = [];
 		foreach (WC()->cart->get_cart() as $item) {
 			$class = $item['data']->get_shipping_class_id();
-			$setting = get_option('bkf_shipping_class_'.$class.'_nonfloral', false);
+			// Class 0 has no settings row, so it is always floral.
+			$setting = $class ? get_option('bkf_shipping_class_'.$class.'_nonfloral', false) : false;
 			if ($setting) {
 				$nonfloralitems[] = $item;
 			} else {
@@ -1086,6 +1087,35 @@ function bkf_fire_floristpress_methods(){
 		return true;
 	}
 }
+
+function bkf_run_migrations(){
+	if (version_compare(get_option('bkf_migration_version', '0'), '7.8.6', '>=')) {
+		return;
+	}
+	
+	// No admin UI can set class 0, so any stored value was not set by an administrator.
+	delete_option('bkf_shipping_class_0_nonfloral');
+	
+	// Earlier versions stored the string 'false', which is truthy.
+	$exclude = get_option('bkf_nonfloral_exclude_shipping');
+	if (false !== $exclude) {
+		update_option('bkf_nonfloral_exclude_shipping', in_array($exclude, [true, 1, '1', 'true'], true));
+	}
+	
+	$csvdir = trailingslashit(wp_upload_dir(null, false)['basedir']).'bkfcsv';
+	if (is_dir($csvdir)) {
+		foreach (glob($csvdir.'/*.csv') ?: [] as $file) {
+			wp_delete_file($file);
+		}
+		$remaining = scandir($csvdir);
+		if (is_array($remaining) && count($remaining) <= 2) {
+			rmdir($csvdir);
+		}
+	}
+	
+	update_option('bkf_migration_version', '7.8.6');
+}
+add_action('plugins_loaded', 'bkf_run_migrations');
 
 function bkf_ajax($action, $args = [], $echo = false){
     

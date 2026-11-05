@@ -507,7 +507,7 @@ class BKF_Admin_Notices{
 
 		if(!$submeta){
 			/* translators: %1s: subscription link. %2s: dashboard link. %3s: Canny roadmap link. */
-			echo '<div class="notice notice-bkf is-dismissible"><p>'.sprintf(__('Want to get notified when updates/improvements to FloristPress are available? <a href="%1s" target="_blank">Click here</a> to subscribe. You can also keep up to date by reading the news feed on your <a href="%2s">dashboard</a>, and by checking <a href="%3s" target="_blank">Canny</a>.','bakkbone-florist-companion'), 'https://plugins.bkbn.au/bkf-subscribe/', admin_url('index.php'), 'https://floristpress.canny.io/').'</p><a class="notice-dismiss" style="text-decoration:none;" href="'.admin_url('admin-ajax.php?action=bkf_sub_notice_dismissed&uid='.$uid).'"></a></div>';
+			echo '<div class="notice notice-bkf is-dismissible"><p>'.sprintf(__('Want to get notified when updates/improvements to FloristPress are available? <a href="%1s" target="_blank">Click here</a> to subscribe. You can also keep up to date by reading the news feed on your <a href="%2s">dashboard</a>, and by checking <a href="%3s" target="_blank">Canny</a>.','bakkbone-florist-companion'), 'https://plugins.bkbn.au/bkf-subscribe/', admin_url('index.php'), 'https://floristpress.canny.io/').'</p><a class="notice-dismiss" style="text-decoration:none;" href="'.esc_url(admin_url('admin-ajax.php?action=bkf_sub_notice_dismissed&nonce='.wp_create_nonce('bkf'))).'"></a></div>';
 		}
 		
 		if ( ! function_exists( 'get_plugins' ) ) {

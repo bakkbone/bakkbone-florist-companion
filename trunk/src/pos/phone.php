@@ -77,6 +77,7 @@ class BKF_Phone_Order{
 				<div class="inside">
 					<form autocomplete="off" class="bkf-form" method="post" action="<?php echo admin_url('admin-ajax.php'); ?>">
 						<input type="hidden" name="action" value="bkf_phone_order" />
+						<?php wp_nonce_field('bkf', 'nonce'); ?>
 						<input type="hidden" name="virtualorder" id="virtualorder" />
 						<fieldset>
 							<legend><?php esc_html_e('Customer', 'bakkbone-florist-companion'); ?></legend>

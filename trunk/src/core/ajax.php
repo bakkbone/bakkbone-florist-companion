@@ -11,7 +11,7 @@ class BKF_Ajax{
 	
 	function __construct(){
 		
-		$ajax = [
+		$admin = [
 			'dd_add_closed',
 			'dd_add_closed_range',
 			'dd_add_full',
@@ -28,8 +28,6 @@ class BKF_Ajax{
 			'ts_del',
 			'dd_add_fee',
 			'dd_remove_fee',
-			'checkout_get_ajax_data',
-			'retrieve_session_ts',
 			'di',
 			'dw',
 			'product_value',
@@ -44,29 +42,30 @@ class BKF_Ajax{
 			'check_ds_fee',
 			'get_fee_for_timeslot',
 			'phone_order',
-			'sub_notice_dismissed',
 			'resend_invoice',
 			'valid_order',
 			'search_suburbs',
-			'search_suburbs_frontend',
-			'dd',
 			'nonfloral',
 			'nonfloral_exclude_shipping',
 			'order_search'
 		];
 		
-		foreach ($ajax as $callback) {
+		foreach ($admin as $callback) {
+			add_action('wp_ajax_bkf_'.$callback, [$this, 'require_manager'], 1);
 			add_action('wp_ajax_bkf_'.$callback, [$this, $callback]);
 		}
 		
-		$nopriv = [
+		add_action('wp_ajax_bkf_sub_notice_dismissed', [$this, 'sub_notice_dismissed']);
+		
+		$public = [
 			'checkout_get_ajax_data',
 			'retrieve_session_ts',
 			'search_suburbs_frontend',
 			'dd'
 		];
 		
-		foreach ($nopriv as $callback) {
+		foreach ($public as $callback) {
+			add_action('wp_ajax_bkf_'.$callback, [$this, $callback]);
 			add_action('wp_ajax_nopriv_bkf_'.$callback, [$this, $callback]);
 		}
 				
@@ -90,10 +89,29 @@ class BKF_Ajax{
 		
 	}
 	
+	function require_manager(){
+		if ( ! current_user_can('manage_woocommerce') ) {
+			wp_die(esc_html__('You do not have permission to do this.', 'bakkbone-florist-companion'), '', ['response' => 403]);
+		}
+	}
+	
+	private function verify_nonce(){
+		if ( ! check_ajax_referer('bkf', 'nonce', false) ) {
+			wp_die(esc_html__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'), '', ['response' => 403]);
+		}
+	}
+	
+	private function request_date($prefix){
+		$year = isset($_REQUEST[$prefix.'y']) ? absint(wp_unslash($_REQUEST[$prefix.'y'])) : 0;
+		$month = isset($_REQUEST[$prefix.'m']) ? absint(wp_unslash($_REQUEST[$prefix.'m'])) : 0;
+		$day = isset($_REQUEST[$prefix.'d']) ? absint(wp_unslash($_REQUEST[$prefix.'d'])) : 0;
+		if ( ! checkdate($month, $day, $year) ) {
+			wp_die(esc_html__('Invalid date.', 'bakkbone-florist-companion'), '', ['response' => 400]);
+		}
+		return sprintf('%04d-%02d-%02d', $year, $month, $day);
+	}
+	
 	function notifier(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
         $timestamp = $_REQUEST['timestamp'];
 		$args = array(
 			'date_created' => '>=' . $timestamp,
@@ -116,22 +134,14 @@ class BKF_Ajax{
 	}
 	
 	function notifier_status(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		$status = $_REQUEST['status'];
-		$user = $_REQUEST['user'];
-		update_user_meta($user, 'bkf_notifier_status', $status);
+		$this->verify_nonce();
+		$status = isset($_REQUEST['status']) && '1' === wp_unslash($_REQUEST['status']) ? '1' : '0';
+		update_user_meta(get_current_user_id(), 'bkf_notifier_status', $status);
 		die();
 	}
 	
 	function dd_add_closed(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		$date = $_REQUEST['date'];
 		if ($date) {
@@ -144,12 +154,7 @@ class BKF_Ajax{
 	}
 	
 	function dd_add_closed_range(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		$date1 = $_REQUEST['date1'];
 		$date2 = $_REQUEST['date2'];
@@ -182,12 +187,7 @@ class BKF_Ajax{
 	}
 	
 	function dd_remove() {
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		bkf_dd_unblock($_REQUEST['ts']);
 		
@@ -196,12 +196,7 @@ class BKF_Ajax{
     }
 	
 	function dd_remove_closed(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		bkf_dd_unblock($_REQUEST['ts'], 'closed');
 			
@@ -210,12 +205,7 @@ class BKF_Ajax{
 	}
 	
 	function dd_add_full(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		$date = $_REQUEST['date'];
 		if ($date) {
@@ -228,12 +218,7 @@ class BKF_Ajax{
 	}
 
 	function dd_add_full_range(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		$date1 = $_REQUEST['date1'];
 		$date2 = $_REQUEST['date2'];
@@ -266,12 +251,7 @@ class BKF_Ajax{
 	}
 
 	function dd_remove_full(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		bkf_dd_unblock($_REQUEST['ts'], 'full');
 			
@@ -280,11 +260,8 @@ class BKF_Ajax{
 	}
 	
 	function cal_pdf(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		$start = $_REQUEST['starty'] . '-' . $_REQUEST['startm'] . '-' . $_REQUEST['startd'];
-		$end = $_REQUEST['endy'] . '-' . $_REQUEST['endm'] . '-' . $_REQUEST['endd'];
+		$start = $this->request_date('start');
+		$end = $this->request_date('end');
 		$pdf = new BKF_PDF_Core();
 		$thepdf = $pdf->calendar($start,$end);
 		$ct = __('calendar','bakkbone-florist-companion');
@@ -293,11 +270,8 @@ class BKF_Ajax{
 
 	
 	function cal_csv(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		$start = $_REQUEST['starty'] . '-' . $_REQUEST['startm'] . '-' . $_REQUEST['startd'];
-		$end = $_REQUEST['endy'] . '-' . $_REQUEST['endm'] . '-' . $_REQUEST['endd'];
+		$start = $this->request_date('start');
+		$end = $this->request_date('end');
 		$starttime = strtotime($start);
 		$endtime = strtotime($end);
 		
@@ -318,16 +292,11 @@ class BKF_Ajax{
 			)
 		));
 		
-        $upload_dir = wp_upload_dir();
-		$filename = $upload_dir['basedir'].'/bkfcsv/'.__('orders','bakkbone-florist-companion').'-'.$start.'-'.__('to','bakkbone-florist-companion').'-'.$end.'.csv';		$filename = $upload_dir['basedir'].'/bkfcsv/'.__('orders','bakkbone-florist-companion').'-'.$start.'-'.__('to','bakkbone-florist-companion').'-'.$end.'.csv';
-		$pdfdir = dirname($filename);		$pdfdir = dirname($filename);
-		if (!is_dir($pdfdir)) {
-		    mkdir($pdfdir, 0755, true);
-		    }
-		if(file_exists($filename)){
-		    unlink($filename);
-		}
-		$afile = fopen($filename, "x+");
+		$filename = sanitize_file_name(__('orders','bakkbone-florist-companion').'-'.$start.'-'.__('to','bakkbone-florist-companion').'-'.$end.'.csv');
+		nocache_headers();
+		header('Content-Type: text/csv; charset=utf-8');
+		header('Content-Disposition: attachment; filename="'.$filename.'"');
+		$afile = fopen('php://output', 'w');
 		$ddtitle = get_option('bkf_ddi_setting')['ddt'];
 		$data = array(
 			__('Order ID','bakkbone-florist-companion'),
@@ -371,21 +340,11 @@ class BKF_Ajax{
 			fputcsv($afile, $data);
 		}
 		fclose($afile);
-		
-		header('Content-Type: application/octet-stream');
-		header("Content-Transfer-Encoding: Binary"); 
-		header("Content-disposition: attachment; filename=\"" . basename($filename) . "\""); 
-		readfile($filename); 
 		die();
 	}
 
 	function cb_add(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		$date = $_REQUEST['date'];
 		$category = $_REQUEST['category'];
 		
@@ -403,12 +362,7 @@ class BKF_Ajax{
 	}
 
 	function cb_add_range(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		$date1 = $_REQUEST['date1'];
 		$date2 = $_REQUEST['date2'];
 		$category = $_REQUEST['category'];
@@ -448,12 +402,7 @@ class BKF_Ajax{
 	}
 
 	function cb_del(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		$id = $_REQUEST['id'];
 		
 		global $wpdb;
@@ -469,12 +418,7 @@ class BKF_Ajax{
 	}
 
 	function sd_add(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		$method		= $_REQUEST['method'];
 		$day		= $_REQUEST['day'];
 		$cutoff		= $_REQUEST['cutoff'];
@@ -497,12 +441,7 @@ class BKF_Ajax{
 	}
 
 	function sd_del(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		$id = $_REQUEST['id'];
 		
 		global $wpdb;
@@ -518,12 +457,7 @@ class BKF_Ajax{
 	}
 	
 	function ts_add(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		$day = $_REQUEST['day'];
 		$method = $_REQUEST['method'];
 		$start = $_REQUEST['start'];
@@ -543,12 +477,7 @@ class BKF_Ajax{
 	}
 
 	function ts_del(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		$id = $_REQUEST['id'];
 		
 		global $wpdb;
@@ -559,12 +488,7 @@ class BKF_Ajax{
 	}
 	
 	function dd_add_fee(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		if(null !== get_option('bkf_dd_ds_fees') && !empty(get_option('bkf_dd_ds_fees'))){
 			$option = get_option('bkf_dd_ds_fees');
 		} else {
@@ -585,12 +509,7 @@ class BKF_Ajax{
 	}
 
 	function dd_remove_fee(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		$option = get_option('bkf_dd_ds_fees');
 		$ts = $_REQUEST['date'];
 		unset($option[$ts]);
@@ -653,12 +572,7 @@ class BKF_Ajax{
 	}
 	
 	function di(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 
 		$order_id = $_REQUEST['order_id'];
 		$invtitle = get_option('bkf_pdf_setting')['inv_title'];
@@ -668,12 +582,7 @@ class BKF_Ajax{
 	}
 
 	function dw(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 
 		$order_id = $_REQUEST['order_id'];
 		$wstitle = get_option('bkf_pdf_setting')['ws_title'];
@@ -683,12 +592,7 @@ class BKF_Ajax{
 	}
 	
 	function petals_msg_frontend(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		$msgtype	= $_REQUEST['msgtype'];
 		$msgbody	= $_REQUEST['msgbody'];
@@ -779,12 +683,7 @@ class BKF_Ajax{
 	}
 	
 	function petals_decision_ajax(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 
 		$reasons = array(
 			'293' => 'Cannot deliver flowers',
@@ -881,12 +780,7 @@ class BKF_Ajax{
 	}
 	
 	function petals_msg(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 		
 		$msgtype = $_REQUEST['msgtype'];
 		$msgbody = $_REQUEST['msgbody'];
@@ -1122,9 +1016,7 @@ class BKF_Ajax{
 	}
 	
 	function cpp(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
+		$this->verify_nonce();
 		$cat = get_option('bkf_petals_product_setting')['cat'];
 		$cpp = new WC_Product_Simple();
 		$cpp->set_name( __('Petals Network Order', 'bakkbone-florist-companion') );
@@ -1305,9 +1197,7 @@ class BKF_Ajax{
 	}
 	
 	function phone_order(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
+		$this->verify_nonce();
 
 		$order = wc_create_order();
 		
@@ -1511,19 +1401,14 @@ class BKF_Ajax{
 	}
 	
 	function sub_notice_dismissed(){
-		$uid = $_REQUEST['uid'];
-		update_user_meta( $uid, 'bkf_sub_notice_dismissed', 'true', true );
-		header("Location: ".$_SERVER["HTTP_REFERER"]);
-		die();
+		$this->verify_nonce();
+		update_user_meta(get_current_user_id(), 'bkf_sub_notice_dismissed', 'true');
+		wp_safe_redirect(wp_get_referer() ? wp_get_referer() : admin_url());
+		exit;
 	}
 	
 	function resend_invoice(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
-		if ( !wp_verify_nonce( $_REQUEST['nonce'], "bkf")) {
-			exit(__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'));
-		}
+		$this->verify_nonce();
 
 		$post_id = $_REQUEST['order_id'];
 		$post = new WP_Post($post_id);
@@ -1542,9 +1427,6 @@ class BKF_Ajax{
 	}
 	
 	function search_suburbs(){
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
 		$string = stripslashes(sanitize_text_field($_REQUEST['query']));
 		$suburbs = bkf_get_suburbs();
 		$result = [];
@@ -1654,29 +1536,29 @@ class BKF_Ajax{
 	}
 	
 	function nonfloral() {
-		$term_id = $_REQUEST['term_id'];
-		$nonfloral = $_REQUEST['nonfloral'] == 'true' ? true : false;
-		$result = $nonfloral ? update_option('bkf_shipping_class_'.$term_id.'_nonfloral', true) : update_option('bkf_shipping_class_'.$term_id.'_nonfloral', false);
+		$this->verify_nonce();
+		$term_id = isset($_POST['term_id']) ? absint(wp_unslash($_POST['term_id'])) : 0;
+		if ( ! $term_id || ! term_exists($term_id, 'product_shipping_class') ) {
+			wp_send_json_error(null, 400);
+		}
+		$nonfloral = isset($_POST['nonfloral']) && 'true' === sanitize_key(wp_unslash($_POST['nonfloral']));
+		update_option('bkf_shipping_class_'.$term_id.'_nonfloral', $nonfloral);
 		
 		if (bkf_debug()) {
-			$debugnonfloral = $_REQUEST['nonfloral'] ? 'true' : 'false';
-			bkf_debug_log(__CLASS__.'::'.__FUNCTION__.'(): '.$term_id.' - '.$debugnonfloral);
+			bkf_debug_log(__CLASS__.'::'.__FUNCTION__.'(): '.$term_id.' - '.($nonfloral ? 'true' : 'false'));
 		}
 		
-		echo json_encode($result);
-		die();
+		wp_send_json_success();
 	}
 	
 	function nonfloral_exclude_shipping() {
-		$result = update_option('bkf_nonfloral_exclude_shipping', $_REQUEST['exclude']);
-		echo json_encode($result);
-		die();
+		$this->verify_nonce();
+		$exclude = isset($_POST['exclude']) && 'true' === sanitize_key(wp_unslash($_POST['exclude']));
+		update_option('bkf_nonfloral_exclude_shipping', $exclude);
+		wp_send_json_success();
 	}
 	
 	function order_search() {
-        if ( !current_user_can('manage_woocommerce') ) {
-            exit(__('You do not have permission to do this..', 'bakkbone-florist-companion'));
-        }
 		$input = sanitize_text_field($_REQUEST['input']);
 		$orders = wc_order_search($input);
 		
