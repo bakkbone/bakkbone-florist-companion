@@ -1089,10 +1089,31 @@ function bkf_fire_floristpress_methods(){
 }
 
 function bkf_run_migrations(){
-	if (version_compare(get_option('bkf_migration_version', '0'), '7.8.6', '>=')) {
+	$version = get_option('bkf_migration_version', '0');
+	if (version_compare($version, '7.8.7', '>=')) {
 		return;
 	}
 	
+	if (version_compare($version, '7.8.6', '<')) {
+		bkf_migrate_786();
+	}
+	
+	// Earlier versions granted these roles Petals order caps, and add_cap persists, so they must be removed explicitly.
+	$petals_caps = ['edit_petals_order', 'read_petals_order', 'delete_petals_order', 'edit_petals_orders', 'edit_others_petals_orders', 'delete_petals_orders', 'publish_petals_orders', 'read_private_petals_orders', 'create_petals_orders'];
+	foreach (['editor', 'author', 'contributor'] as $role_name) {
+		$role = get_role($role_name);
+		if ($role) {
+			foreach ($petals_caps as $cap) {
+				$role->remove_cap($cap);
+			}
+		}
+	}
+	
+	update_option('bkf_migration_version', '7.8.7');
+}
+add_action('plugins_loaded', 'bkf_run_migrations');
+
+function bkf_migrate_786(){
 	// No admin UI can set class 0, so any stored value was not set by an administrator.
 	delete_option('bkf_shipping_class_0_nonfloral');
 	
@@ -1112,10 +1133,7 @@ function bkf_run_migrations(){
 			rmdir($csvdir);
 		}
 	}
-	
-	update_option('bkf_migration_version', '7.8.6');
 }
-add_action('plugins_loaded', 'bkf_run_migrations');
 
 function bkf_ajax($action, $args = [], $echo = false){
     

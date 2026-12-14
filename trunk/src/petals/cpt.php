@@ -19,6 +19,7 @@ class BKF_Petals_CPT{
 			add_action('init', [$this, 'bkfmakePrintContentsSaySaved']);
 			add_action('acf/init', [$this, 'bkf_acf_add_local_field_groups']);
 			add_action('acf/save_post', [$this, 'bkf_save_po'], 10, 3);
+			add_filter('acf/update_value', [$this, 'bkf_sanitize_po_value'], 10, 3);
 			add_filter('single_template', [$this, 'bkf_po_template']);
 			add_filter('post_row_actions', [$this, 'bkf_qe'], 10, 2);
 			add_filter('pre_get_document_title', [$this, 'bkf_po_title']);
@@ -73,18 +74,18 @@ class BKF_Petals_CPT{
 			if($on == ''){
 				$on = get_post_meta($post_id, 'sendid', true);
 			}
-			echo '<a class="row-title" href="'.$link.'" aria-label="'.$on.'">'.$on.'</a>';
+			echo '<a class="row-title" href="'.esc_url($link).'" aria-label="'.esc_attr($on).'">'.esc_html($on).'</a>';
 		}
 		if($column == 'podeldate'){
 			$ddraw = get_post_meta($post_id, 'deldate', true);
 			$ddtime = strtotime($ddraw);
-			echo '<p>'.date('l, jS F Y', $ddtime).'</p>';
+			echo '<p>'.esc_html(date('l, jS F Y', $ddtime)).'</p>';
 		}
 		if($column == 'porecipient'){
-			echo '<p>'.get_post_meta($post_id, 'recipient', true).'</p>';
+			echo '<p>'.esc_html(get_post_meta($post_id, 'recipient', true)).'</p>';
 		}
 		if($column == 'potown'){
-			echo '<p>'.get_post_meta($post_id, 'town', true).'</p>';
+			echo '<p>'.esc_html(get_post_meta($post_id, 'town', true)).'</p>';
 		}
 	}
 
@@ -95,18 +96,19 @@ class BKF_Petals_CPT{
 	function bkf_po_filter( $query ) {
 		if ( ! is_admin() ) return;
 		if( empty( $_GET['orderby'] ) || empty( $_GET['order'] ) ) return;
+		$order = 'DESC' === strtoupper( sanitize_key( wp_unslash( $_GET['order'] ) ) ) ? 'DESC' : 'ASC';
 		if( $_GET['orderby'] == 'sendid' ) {
 			$query->set('meta_key', 'sendid' );
 			$query->set('orderby', 'meta_value');
-			$query->set('order', $_GET['order'] );
+			$query->set('order', $order );
 		} elseif( $_GET['orderby'] == 'deldate' ) {
 			$query->set('meta_key', 'deldate' );
 			$query->set('orderby', 'meta_value');
-			$query->set('order', $_GET['order'] );
+			$query->set('order', $order );
 		} elseif( $_GET['orderby'] == 'town' ) {
 			$query->set('meta_key', 'town' );
 			$query->set('orderby', 'meta_value');
-			$query->set('order', $_GET['order'] );
+			$query->set('order', $order );
 		}
 		return $query;
 	}
@@ -126,7 +128,7 @@ class BKF_Petals_CPT{
 		} else {
 			$thispost = get_post(0, 'OBJECT');
 			$post_id = $thispost->post_title;
-			$title = sprintf(__('Petals Order #%s', 'bakkbone-florist-companion'), $post_id);
+			$title = esc_html(sprintf(__('Petals Order #%s', 'bakkbone-florist-companion'), $post_id));
 		}
 		return $title;
 	}
@@ -148,6 +150,20 @@ class BKF_Petals_CPT{
 			$template = dirname( __FILE__ ) . '/templates/petals-single.php';
 		}
 		return $template;
+	}
+
+	function bkf_sanitize_po_value($value, $post_id, $field){
+		if(!isset($field['key']) || strpos($field['key'], 'bkf_po_field_') !== 0 || !is_scalar($value)){
+			return $value;
+		}
+		switch($field['type']){
+			case 'email':
+				return sanitize_email($value);
+			case 'number':
+				return is_numeric($value) ? $value : '';
+			default:
+				return sanitize_text_field($value);
+		}
 	}
 
 	function bkf_save_po($post_id){
@@ -1409,7 +1425,7 @@ class BKF_Petals_CPT{
 			'hide_on_screen' => '',
 			'active' => true,
 			'description' => '',
-			'show_in_rest' => 1,
+			'show_in_rest' => 0,
 		));
 	}
 
@@ -1523,7 +1539,7 @@ class BKF_Petals_CPT{
 			"query_var"				=> 'petals_order',
 			"show_in_nav_menus"		=> false,
 			"show_in_admin_bar"		=> true,
-			"show_in_rest"			=> true,
+			"show_in_rest"			=> false,
 			"rewrite"				=> array("slug" => "petals_order"),
 			"capability_type"		=> $capability_type,
 			"capabilities"			=> $capabilities,
@@ -1538,23 +1554,28 @@ class BKF_Petals_CPT{
 		register_post_type("bkf_petals_order", $args);
 		flush_rewrite_rules();
 
-		$roles = array(
-			'administrator' => get_role('administrator'),
-			'editor' => get_role('editor'),
-			'author' => get_role('author'),
-			'contributor' => get_role('contributor'),
-			'shop_manager' => get_role('shop_manager')
+		$this->bkf_petals_caps();
+	}
+
+	function bkf_petals_caps(){
+		$caps = array(
+			'edit_petals_order' => true,
+			'read_petals_order' => true,
+			'delete_petals_order' => false,
+			'edit_petals_orders' => true,
+			'edit_others_petals_orders' => true,
+			'delete_petals_orders' => false,
+			'publish_petals_orders' => true,
+			'read_private_petals_orders' => true,
+			'create_petals_orders' => true
 		);
-		foreach($roles as $role){
-			$role->add_cap('edit_petals_order', true);
-			$role->add_cap('read_petals_order', true);
-			$role->add_cap('delete_petals_order', false);
-			$role->add_cap('edit_petals_orders', true);
-			$role->add_cap('edit_others_petals_orders', true);
-			$role->add_cap('delete_petals_orders', false);
-			$role->add_cap('publish_petals_orders', true);
-			$role->add_cap('read_private_petals_orders', true);
-			$role->add_cap('create_petals_orders', true);
+		foreach(array('administrator', 'shop_manager') as $role_name){
+			$role = get_role($role_name);
+			if($role){
+				foreach($caps as $cap => $grant){
+					$role->add_cap($cap, $grant);
+				}
+			}
 		}
 	}
 }

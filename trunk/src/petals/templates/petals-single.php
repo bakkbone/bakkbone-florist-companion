@@ -306,31 +306,31 @@ if( wp_is_block_theme() ) {
 
 while ( have_posts() ) :
 	if(current_user_can( 'read_petals_order')){
-		echo '<main><h2>'.sprintf(__('Petals Order #%s', 'bakkbone-florist-companion'), $sendid).'</h2><table class="bkf_po_table">';
-		if($description !== '' && $description !== null){ echo '<tr><th>'.esc_html__('Description', 'bakkbone-florist-companion').'</th><td>'.$description.'</td></tr>'; }
-		if($productid !== '' && $productid !== null){ echo '<tr><th>'.esc_html__('Petals Product ID', 'bakkbone-florist-companion').'</th><td>'.$productid.'</td></tr>'; }
-		if($makeup !== '' && $makeup !== null){ echo '<tr><th>'.esc_html__('Makeup', 'bakkbone-florist-companion').'</th><td>'.$makeup.'</td></tr>'; }
-		if($upsell !== '' && $upsell !== null){ echo '<tr><th>'.esc_html__('Add-Ons', 'bakkbone-florist-companion').'</th><td>'.$upsell.'</td></tr>'; }
-		if($upsellamt !== '' && $upsellamt !== null){ echo '<tr><th>'.esc_html__('Add-Ons Value', 'bakkbone-florist-companion').'</th><td>'.bkf_currency_symbol().$upsellamt.'</td></tr>'; }
-		if($tvalue !== '' && $tvalue !== null){ echo '<tr><th>'.esc_html__('Total Order Value', 'bakkbone-florist-companion').'</th><td>'.bkf_currency_symbol().$tvalue.'</td></tr>'; }
-		if($deldate !== '' && $deldate !== null){ echo '<tr><th>'.esc_html__('Delivery Date', 'bakkbone-florist-companion').'</th><td>'.$deldate.'</td></tr>'; }
-		if($deltime !== '' && $deltime !== null){ echo '<tr><th>'.esc_html__('Delivery Time', 'bakkbone-florist-companion').'</th><td>'.$deltime.'</td></tr>'; }
-		if($recipient !== '' && $recipient !== null){ echo '<tr><th>'.esc_html__('Recipient\'s Name', 'bakkbone-florist-companion').'</th><td>'.$recipient.'</td></tr>'; }
-		if($surname !== '' && $surname !== null){ echo '<tr><th>'.esc_html__('Recipient\'s Surname', 'bakkbone-florist-companion').'</th><td>'.$surname.'</td></tr>'; }
-		if($addresstype !== '' && $addresstype !== null){ echo '<tr><th>'.esc_html__('Address Type', 'bakkbone-florist-companion').'</th><td>'.$addresstype.'</td></tr>'; }
-		if($address !== '' && $address !== null){ echo '<tr><th>'.esc_html__('Street Address', 'bakkbone-florist-companion').'</th><td>'.$address.'</td></tr>'; }
-		if($town !== '' && $town !== null){ echo '<tr><th>'.esc_html__('Town/City', 'bakkbone-florist-companion').'</th><td>'.$town.'</td></tr>'; }
-		if($state !== '' && $state !== null){ echo '<tr><th>'.esc_html__('State/Province', 'bakkbone-florist-companion').'</th><td>'.$state.'</td></tr>'; }
-		if($postalcode !== '' && $postalcode !== null){ echo '<tr><th>'.esc_html__('Postal Code', 'bakkbone-florist-companion').'</th><td>'.$postalcode.'</td></tr>'; }
-		if($crtyname !== '' && $crtyname !== null){ echo '<tr><th>'.esc_html__('Country', 'bakkbone-florist-companion').'</th><td>'.$crtyname.'</td></tr>'; }
-		if($phone !== '' && $phone !== null){ echo '<tr><th>'.esc_html__('Recipient\'s Phone', 'bakkbone-florist-companion').'</th><td>'.$phone.'</td></tr>'; }
-		if($message !== '' && $message !== null){ echo '<tr><th>'.esc_html__('Card Message', 'bakkbone-florist-companion').'</th><td>'.$message.'</td></tr>'; }
-		if($occasion !== '' && $occasion !== null){ echo '<tr><th>'.esc_html__('Occasion', 'bakkbone-florist-companion').'</th><td>'.$occasion.'</td></tr>'; }
-		if($comments !== '' && $comments !== null){ echo '<tr><th>'.esc_html__('Comments', 'bakkbone-florist-companion').'</th><td>'.$comments.'</td></tr>'; }
-		if($supplier !== '' && $supplier !== null){ echo '<tr><th>'.esc_html__('Designated Executing Florist', 'bakkbone-florist-companion').'</th><td>'.$supplier.'</td></tr>'; }
-		if($contact_name !== '' && $contact_name !== null){ echo '<tr><th>'.esc_html__('Customer Name', 'bakkbone-florist-companion').'</th><td>'.$contact_name.'</td></tr>'; }
-		if($contact_email !== '' && $contact_email !== null){ echo '<tr><th>'.esc_html__('Customer Email', 'bakkbone-florist-companion').'</th><td>'.$contact_email.'</td></tr>'; }
-		if($contact_phone !== '' && $contact_phone !== null){ echo '<tr><th>'.esc_html__('Customer Phone', 'bakkbone-florist-companion').'</th><td>'.$contact_phone.'</td></tr>'; }
+		echo '<main><h2>'.esc_html(sprintf(__('Petals Order #%s', 'bakkbone-florist-companion'), $sendid)).'</h2><table class="bkf_po_table">';
+		if($description !== '' && $description !== null){ echo '<tr><th>'.esc_html__('Description', 'bakkbone-florist-companion').'</th><td>'.esc_html($description).'</td></tr>'; }
+		if($productid !== '' && $productid !== null){ echo '<tr><th>'.esc_html__('Petals Product ID', 'bakkbone-florist-companion').'</th><td>'.esc_html($productid).'</td></tr>'; }
+		if($makeup !== '' && $makeup !== null){ echo '<tr><th>'.esc_html__('Makeup', 'bakkbone-florist-companion').'</th><td>'.esc_html($makeup).'</td></tr>'; }
+		if($upsell !== '' && $upsell !== null){ echo '<tr><th>'.esc_html__('Add-Ons', 'bakkbone-florist-companion').'</th><td>'.esc_html($upsell).'</td></tr>'; }
+		if($upsellamt !== '' && $upsellamt !== null){ echo '<tr><th>'.esc_html__('Add-Ons Value', 'bakkbone-florist-companion').'</th><td>'.esc_html(bkf_currency_symbol().$upsellamt).'</td></tr>'; }
+		if($tvalue !== '' && $tvalue !== null){ echo '<tr><th>'.esc_html__('Total Order Value', 'bakkbone-florist-companion').'</th><td>'.esc_html(bkf_currency_symbol().$tvalue).'</td></tr>'; }
+		if($deldate !== '' && $deldate !== null){ echo '<tr><th>'.esc_html__('Delivery Date', 'bakkbone-florist-companion').'</th><td>'.esc_html($deldate).'</td></tr>'; }
+		if($deltime !== '' && $deltime !== null){ echo '<tr><th>'.esc_html__('Delivery Time', 'bakkbone-florist-companion').'</th><td>'.esc_html($deltime).'</td></tr>'; }
+		if($recipient !== '' && $recipient !== null){ echo '<tr><th>'.esc_html__('Recipient\'s Name', 'bakkbone-florist-companion').'</th><td>'.esc_html($recipient).'</td></tr>'; }
+		if($surname !== '' && $surname !== null){ echo '<tr><th>'.esc_html__('Recipient\'s Surname', 'bakkbone-florist-companion').'</th><td>'.esc_html($surname).'</td></tr>'; }
+		if($addresstype !== '' && $addresstype !== null){ echo '<tr><th>'.esc_html__('Address Type', 'bakkbone-florist-companion').'</th><td>'.esc_html($addresstype).'</td></tr>'; }
+		if($address !== '' && $address !== null){ echo '<tr><th>'.esc_html__('Street Address', 'bakkbone-florist-companion').'</th><td>'.esc_html($address).'</td></tr>'; }
+		if($town !== '' && $town !== null){ echo '<tr><th>'.esc_html__('Town/City', 'bakkbone-florist-companion').'</th><td>'.esc_html($town).'</td></tr>'; }
+		if($state !== '' && $state !== null){ echo '<tr><th>'.esc_html__('State/Province', 'bakkbone-florist-companion').'</th><td>'.esc_html($state).'</td></tr>'; }
+		if($postalcode !== '' && $postalcode !== null){ echo '<tr><th>'.esc_html__('Postal Code', 'bakkbone-florist-companion').'</th><td>'.esc_html($postalcode).'</td></tr>'; }
+		if($crtyname !== '' && $crtyname !== null){ echo '<tr><th>'.esc_html__('Country', 'bakkbone-florist-companion').'</th><td>'.esc_html($crtyname).'</td></tr>'; }
+		if($phone !== '' && $phone !== null){ echo '<tr><th>'.esc_html__('Recipient\'s Phone', 'bakkbone-florist-companion').'</th><td>'.esc_html($phone).'</td></tr>'; }
+		if($message !== '' && $message !== null){ echo '<tr><th>'.esc_html__('Card Message', 'bakkbone-florist-companion').'</th><td>'.esc_html($message).'</td></tr>'; }
+		if($occasion !== '' && $occasion !== null){ echo '<tr><th>'.esc_html__('Occasion', 'bakkbone-florist-companion').'</th><td>'.esc_html($occasion).'</td></tr>'; }
+		if($comments !== '' && $comments !== null){ echo '<tr><th>'.esc_html__('Comments', 'bakkbone-florist-companion').'</th><td>'.esc_html($comments).'</td></tr>'; }
+		if($supplier !== '' && $supplier !== null){ echo '<tr><th>'.esc_html__('Designated Executing Florist', 'bakkbone-florist-companion').'</th><td>'.esc_html($supplier).'</td></tr>'; }
+		if($contact_name !== '' && $contact_name !== null){ echo '<tr><th>'.esc_html__('Customer Name', 'bakkbone-florist-companion').'</th><td>'.esc_html($contact_name).'</td></tr>'; }
+		if($contact_email !== '' && $contact_email !== null){ echo '<tr><th>'.esc_html__('Customer Email', 'bakkbone-florist-companion').'</th><td>'.esc_html($contact_email).'</td></tr>'; }
+		if($contact_phone !== '' && $contact_phone !== null){ echo '<tr><th>'.esc_html__('Customer Phone', 'bakkbone-florist-companion').'</th><td>'.esc_html($contact_phone).'</td></tr>'; }
 		echo '</table>';
 		$comments = get_comments(array('post_id' => $post_id));
 		$commentscount = get_comments(array('post_id' => $post_id, 'count' => true));
@@ -354,11 +354,11 @@ while ( have_posts() ) :
 				});
 			});
 			function ajaxPetalsMessage( $ ) {
-					var postNonce = "<?php echo wp_create_nonce("bkf"); ?>";
-					var orderId = "<?php echo $post->ID; ?>";
+					var postNonce = "<?php echo esc_js(wp_create_nonce("bkf")); ?>";
+					var orderId = "<?php echo absint($post_id); ?>";
 					var msgType = document.getElementById("petals_msg_type").value;
 					var msgBody = document.getElementById("petals_msg_body").value;
-					var postUrl = "<?php echo admin_url('admin-ajax.php'); ?>" + '?action=petals_msg_frontend&nonce=' + postNonce + '&orderid=' + orderId + '&msgtype=' + msgType + '&msgbody=' + msgBody;
+					var postUrl = "<?php echo esc_url(admin_url('admin-ajax.php')); ?>" + '?action=petals_msg_frontend&nonce=' + encodeURIComponent(postNonce) + '&orderid=' + encodeURIComponent(orderId) + '&msgtype=' + encodeURIComponent(msgType) + '&msgbody=' + encodeURIComponent(msgBody);
 					if(msgType == '' || msgBody == ''){
 						alert('<?php esc_html_e('Please fill in both fields before attempting to send a message.', 'bakkbone-florist-companion'); ?>');
 					} else {

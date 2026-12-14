@@ -594,24 +594,29 @@ class BKF_Ajax{
 	function petals_msg_frontend(){
 		$this->verify_nonce();
 		
-		$msgtype	= $_REQUEST['msgtype'];
-		$msgbody	= $_REQUEST['msgbody'];
-		$orderid	= $_REQUEST['orderid'];
-		$order		= wc_get_order($orderid);
+		$orderid	= isset($_REQUEST['orderid']) ? absint(wp_unslash($_REQUEST['orderid'])) : 0;
+		if(!$orderid || get_post_type($orderid) !== 'bkf_petals_order' || !current_user_can('edit_petals_order', $orderid)){
+			wp_die(esc_html__('You do not have permission to do that.', 'bakkbone-florist-companion'), '', ['response' => 403]);
+		}
+		$msgtype	= isset($_REQUEST['msgtype']) ? strtoupper(sanitize_key(wp_unslash($_REQUEST['msgtype']))) : '';
+		if(!in_array($msgtype, array('M', 'C', 'F', 'D'), true)){
+			wp_die(esc_html__('Your request is invalid or the page has been open too long. Please go back and try again.', 'bakkbone-florist-companion'), '', ['response' => 400]);
+		}
+		$msgbody	= isset($_REQUEST['msgbody']) ? sanitize_text_field(wp_unslash($_REQUEST['msgbody'])) : '';
 		$mn			= get_option('bkf_petals_setting')['mn'];
 		$password	= get_option('bkf_petals_setting')['ppw'];
 		$pw			= base64_decode($password);		
-		$petalsid	= $order->get_meta("_petals_on");
+		$petalsid	= get_post_meta($orderid, '_petals_on', true);
 		$url		= 'https://pin.petals.com.au/wconnect/wc.isa?pbo~&ctype=45';
 		
 		$body = '<?xml version="1.0" encoding="UTF-8"?>
 <message>
-<member>'.$mn.'</member>
-<password>'.$pw.'</password>
-<petalsid>'.$petalsid.'</petalsid>
+<member>'.esc_xml($mn).'</member>
+<password>'.esc_xml($pw).'</password>
+<petalsid>'.esc_xml($petalsid).'</petalsid>
 <recordtype>03</recordtype>
-<type>'.$msgtype.'</type>
-<notes>'.$msgbody.'</notes>
+<type>'.esc_xml($msgtype).'</type>
+<notes>'.esc_xml($msgbody).'</notes>
 </message>';
 		
 		$response = wp_remote_post($url, array(
@@ -620,20 +625,20 @@ class BKF_Ajax{
 			'body'	  => $body
 			));
 			
-			$rawxml = $response['body'];
+			$rawxml = wp_remote_retrieve_body($response);
 			$xml = simplexml_load_string($rawxml);
 			$symbol = '</strong>: ';
 			$xmlarray = json_decode(json_encode((array)$xml), TRUE);
 			$implosion = implode('<br><strong>', array_map(
 						function($k, $v) use($symbol) { 
-							return $k . $symbol . $v;
+							return esc_html($k) . $symbol . (is_scalar($v) ? esc_html($v) : '');
 						}, 
 						array_keys($xmlarray), 
 						array_values($xmlarray)
 						)
 					);
 			if($xml->type == '300'){
-				$note = '<strong>'.esc_html__('Message successfully sent to Petals:', 'bakkbone-florist-companion').' </strong><br>' . $msgbody . '<br><br><strong>'.esc_html__('Response from Petals:', 'bakkbone-florist-companion').'</strong> <br><strong>' . $implosion;
+				$note = '<strong>'.esc_html__('Message successfully sent to Petals:', 'bakkbone-florist-companion').' </strong><br>' . esc_html($msgbody) . '<br><br><strong>'.esc_html__('Response from Petals:', 'bakkbone-florist-companion').'</strong> <br><strong>' . $implosion;
 				$note = __('<strong>Order sent.<br>Response from Petals: </strong><br>', 'bakkbone-florist-companion') . '<strong>' . $implosion;
 				$comment_author_email  = 'bkf@';
 				$comment_author_email .= isset( $_SERVER['HTTP_HOST'] ) ? str_replace( 'www.', '', sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) ) : 'noreply.com';
@@ -651,7 +656,7 @@ class BKF_Ajax{
 				$wc_emails = WC()->mailer()->get_emails();
 				$wc_emails['WC_Email_Petals_Outcome']->trigger( $orderid, $comment );			
 			} else {
-				$note = '<strong>'.esc_html__('Message FAILED TO SEND to Petals. Your message:', 'bakkbone-florist-companion').' </strong><br>' . $msgbody . '<br><br>'.esc_html__('Response from Petals:', 'bakkbone-florist-companion').' <br><strong>' . $implosion;
+				$note = '<strong>'.esc_html__('Message FAILED TO SEND to Petals. Your message:', 'bakkbone-florist-companion').' </strong><br>' . esc_html($msgbody) . '<br><br>'.esc_html__('Response from Petals:', 'bakkbone-florist-companion').' <br><strong>' . $implosion;
 				$comment_author_email  = 'bkf@';
 				$comment_author_email .= isset( $_SERVER['HTTP_HOST'] ) ? str_replace( 'www.', '', sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) ) : 'noreply.com';
 				$comment_author_email  = sanitize_email( $comment_author_email );
@@ -814,10 +819,10 @@ class BKF_Ajax{
 		$xmlarray = json_decode(json_encode((array)$xml), TRUE);
 		$implosion = implode('<br><strong>', array_map( function($k, $v) use($symbol) { return $k . $symbol . $v; }, array_keys($xmlarray), array_values($xmlarray)));
 		if($xml->type == '300'){
-			$note = '<strong>'.esc_html__('Message successfully sent to Petals:', 'bakkbone-florist-companion').' </strong><br>' . $msgbody . '<br><br><strong>'.esc_html__('Response from Petals:', 'bakkbone-florist-companion').'</strong> <br><strong>' . $implosion;
+			$note = '<strong>'.esc_html__('Message successfully sent to Petals:', 'bakkbone-florist-companion').' </strong><br>' . esc_html($msgbody) . '<br><br><strong>'.esc_html__('Response from Petals:', 'bakkbone-florist-companion').'</strong> <br><strong>' . $implosion;
 			$ordernote = $order->add_order_note($note);				
 		} else {
-			$note = '<strong>'.esc_html__('Message FAILED TO SEND to Petals. Your message:', 'bakkbone-florist-companion').' </strong><br>' . $msgbody . '<br><br>'.esc_html__('Response from Petals:', 'bakkbone-florist-companion').' <br><strong>' . $implosion;
+			$note = '<strong>'.esc_html__('Message FAILED TO SEND to Petals. Your message:', 'bakkbone-florist-companion').' </strong><br>' . esc_html($msgbody) . '<br><br>'.esc_html__('Response from Petals:', 'bakkbone-florist-companion').' <br><strong>' . $implosion;
 			$ordernote = $order->add_order_note($note);				
 		}
 		$wc_emails = WC()->mailer()->get_emails();
