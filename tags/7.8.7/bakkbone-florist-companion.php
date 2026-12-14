@@ -11,8 +11,8 @@
  * Author URI:			https://www.floristpress.org/
  * License:				GNU General Public License (GPL) 3.0 or later
  * License URI:			https://www.gnu.org/licenses/gpl.html
- * Tested up to:		6.9
- * WC tested up to:		10.7.0
+ * Tested up to:		7.2
+ * WC tested up to:		11.3.2
  * Text Domain:			bakkbone-florist-companion
  * Domain Path:			/lang/
 **/
