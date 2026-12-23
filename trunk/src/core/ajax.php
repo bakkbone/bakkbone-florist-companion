@@ -72,7 +72,9 @@ class BKF_Ajax{
 		// Order Notifier
 		$features = get_option('bkf_features_setting');
 		if($features['order_notifier']){
+			add_action('wp_ajax_bkf_notifier', [$this, 'require_manager'], 1);
 			add_action('wp_ajax_bkf_notifier', [$this, 'notifier']);
+			add_action('wp_ajax_bkf_notifier_status', [$this, 'require_manager'], 1);
 			add_action('wp_ajax_bkf_notifier_status', [$this, 'notifier_status']);
 		}
 						
@@ -112,7 +114,12 @@ class BKF_Ajax{
 	}
 	
 	function notifier(){
-        $timestamp = $_REQUEST['timestamp'];
+		$this->verify_nonce();
+		$timestamp = isset($_REQUEST['timestamp']) ? wp_unslash($_REQUEST['timestamp']) : '';
+		if ( ! ctype_digit((string) $timestamp) || (int) $timestamp <= 0 ) {
+			wp_die(esc_html__('Invalid date.', 'bakkbone-florist-companion'), '', ['response' => 400]);
+		}
+		$timestamp = (int) $timestamp;
 		$args = array(
 			'date_created' => '>=' . $timestamp,
 		);
@@ -122,11 +129,11 @@ class BKF_Ajax{
 			$result[] = array(
 				'id' => $order->get_id(),
 				'requires_shipping' => $order->needs_shipping_address(),
-				'billing_name' => $order->get_formatted_billing_full_name(),
-				'shipping_address' => $order->get_formatted_shipping_address(),
-				'value' => bkf_currency_symbol().$order->get_total(),
-				'delivery_date' => $order->get_meta('_delivery_date'),
-				'url' => $order->get_edit_order_url(),
+				'billing_name' => esc_html($order->get_formatted_billing_full_name()),
+				'shipping_address' => wp_kses($order->get_formatted_shipping_address(), ['br' => []]),
+				'value' => esc_html(bkf_currency_symbol().$order->get_total()),
+				'delivery_date' => esc_html($order->get_meta('_delivery_date')),
+				'url' => esc_url($order->get_edit_order_url()),
 			);
 		}
 		echo json_encode($result);

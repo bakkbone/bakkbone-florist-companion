@@ -78,7 +78,7 @@ class BKF_Notifier{
 					tsMinutes = "0" + tsDisplay.getMinutes();
 					tsSeconds = "0" + tsDisplay.getSeconds();
 			
-					var url = "<?php echo admin_url('admin-ajax.php?action=bkf_notifier&timestamp='); ?>" + ts;
+					var url = "<?php echo esc_url_raw(admin_url('admin-ajax.php?action=bkf_notifier&nonce='.wp_create_nonce('bkf').'&timestamp=')); ?>" + ts;
 					jQuery.ajax({url: url, type: 'POST', success: function(result){
 						JSON.parse(result).forEach(bkfDisplay)
 				
@@ -86,7 +86,7 @@ class BKF_Notifier{
 							if(order.requires_shipping == 1){
 								var text = "<strong><?php echo get_option('bkf_ddi_setting')['ddt']; ?>:</strong> " + order.delivery_date + "<br><strong><?php esc_html_e('Customer Name', 'bakkbone-florist-companion'); ?>:</strong> " + order.billing_name + "<br><strong><?php esc_html_e('Delivery Address', 'bakkbone-florist-companion'); ?>:</strong> " + order.shipping_address + "<br><strong><?php esc_html_e('Value', 'bakkbone-florist-companion'); ?>:</strong> " + order.value + '<br><strong><a href="' + order.url + '" target="_blank"><?php esc_html_e('View Order', 'bakkbone-florist-companion'); ?></a></strong>';
 							} else {
-								var text = + "<br><strong><?php esc_html_e('Customer Name', 'bakkbone-florist-companion'); ?>:</strong> " + order.billing_name + "<strong><?php esc_html_e('Value', 'bakkbone-florist-companion'); ?>:</strong> " + order.value + '<br><strong><a href="' + order.url + '" target="_blank"><?php esc_html_e('View Order', 'bakkbone-florist-companion'); ?></a></strong>';
+								var text = "<strong><?php esc_html_e('Customer Name', 'bakkbone-florist-companion'); ?>:</strong> " + order.billing_name + "<br><strong><?php esc_html_e('Value', 'bakkbone-florist-companion'); ?>:</strong> " + order.value + '<br><strong><a href="' + order.url + '" target="_blank"><?php esc_html_e('View Order', 'bakkbone-florist-companion'); ?></a></strong>';
 							}
 							const header = document.querySelector("#order-notifier-toggle");
 							var string = Object.prototype.toString.call(result);
@@ -107,6 +107,9 @@ class BKF_Notifier{
 			}
 			
 			window.onload = bkfToggleNotifierStatus();
+
+			// Nonces can expire 12 hours after page load, so reload before then.
+			setTimeout(function(){ location.reload(); }, 11 * 60 * 60 * 1000);
 		</script><?php
 		}
 	}
