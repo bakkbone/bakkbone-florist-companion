@@ -3,7 +3,7 @@
  * Plugin Name:			FloristPress
  * Plugin URI:			https://docs.floristpress.org/
  * Description:			Provides standardized features for floristry websites – built by florists, for florists.
- * Version:				7.8.8
+ * Version:				7.8.7
  * Requires at least:	6.0
  * Requires PHP:		8.1
  * Requires Plugins:	woocommerce
