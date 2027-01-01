@@ -5,7 +5,7 @@ Tags: woocommerce,florist,ecommerce
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 7.8.8
+Stable tag: 7.8.9
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl.html
 
@@ -184,6 +184,8 @@ Changelog is kept at [floristpress.org](https://www.floristpress.org/changelog/)
 
 == Upgrade Notice ==
 
+= 7.8.9
+Security release: fixes stored cross-site scripting in the Delivery Calendar, and stops emailed invoice and worksheet PDFs being kept in a public folder. Existing copies in uploads/bkfpdf are deleted on update.
 = 7.8.8
 Security release: the Order Notifier now only returns new orders to users who can manage WooCommerce.
 = 7.8.7

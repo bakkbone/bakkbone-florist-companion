@@ -1090,7 +1090,7 @@ function bkf_fire_floristpress_methods(){
 
 function bkf_run_migrations(){
 	$version = get_option('bkf_migration_version', '0');
-	if (version_compare($version, '7.8.7', '>=')) {
+	if (version_compare($version, '7.8.9', '>=')) {
 		return;
 	}
 	
@@ -1098,6 +1098,17 @@ function bkf_run_migrations(){
 		bkf_migrate_786();
 	}
 	
+	if (version_compare($version, '7.8.7', '<')) {
+		bkf_migrate_787();
+	}
+	
+	bkf_migrate_789();
+	
+	update_option('bkf_migration_version', '7.8.9');
+}
+add_action('plugins_loaded', 'bkf_run_migrations');
+
+function bkf_migrate_787(){
 	// Earlier versions granted these roles Petals order caps, and add_cap persists, so they must be removed explicitly.
 	$petals_caps = ['edit_petals_order', 'read_petals_order', 'delete_petals_order', 'edit_petals_orders', 'edit_others_petals_orders', 'delete_petals_orders', 'publish_petals_orders', 'read_private_petals_orders', 'create_petals_orders'];
 	foreach (['editor', 'author', 'contributor'] as $role_name) {
@@ -1108,10 +1119,21 @@ function bkf_run_migrations(){
 			}
 		}
 	}
-	
-	update_option('bkf_migration_version', '7.8.7');
 }
-add_action('plugins_loaded', 'bkf_run_migrations');
+
+function bkf_migrate_789(){
+	// Earlier versions left every emailed invoice and worksheet in a public uploads folder.
+	$pdfdir = trailingslashit(wp_upload_dir(null, false)['basedir']).'bkfpdf';
+	if (is_dir($pdfdir)) {
+		foreach (glob($pdfdir.'/*.pdf') ?: [] as $file) {
+			wp_delete_file($file);
+		}
+		$remaining = scandir($pdfdir);
+		if (is_array($remaining) && count($remaining) <= 2) {
+			rmdir($pdfdir);
+		}
+	}
+}
 
 function bkf_migrate_786(){
 	// No admin UI can set class 0, so any stored value was not set by an administrator.

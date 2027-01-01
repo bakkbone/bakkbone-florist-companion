@@ -125,9 +125,10 @@ class BKF_Delivery_Date_Calendar{
 					jQuery('#bkf_fullcalendar_modal').remove();
 				}
 				if (info.event.url.length) {
-					var modalContent = '<div id="bkf_fullcalendar_modal" title="' + info.event.title + '">' + info.event.extendedProps.content + '</div>';
-					jQuery('body').append(modalContent);
-					jQuery('#bkf_fullcalendar_modal').dialog({
+					var modal = jQuery('<div id="bkf_fullcalendar_modal"></div>').html(info.event.extendedProps.content);
+					jQuery('body').append(modal);
+					modal.dialog({
+						title: info.event.title,
 						modal: true,
 						minWidth: 350,
 						draggable: false,
@@ -154,8 +155,7 @@ class BKF_Delivery_Date_Calendar{
 			},
 			firstDay: 1,
 			height: '80vh',
-			events:[
-				<?php
+			events: <?php
 		$oldest = strtotime($startdate);
 		$orders = wc_get_orders(array(
 			'status'   => array('wc-new','wc-accept','wc-processing','wc-completed','wc-scheduled','wc-prepared','wc-collect','wc-out','wc-relayed','wc-invoiced','wc-processed','wc-collected'),
@@ -174,102 +174,72 @@ class BKF_Delivery_Date_Calendar{
 		$ct = __("Closed", "bakkbone-florist-companion");
 		$gt = __("Closed (Global)", "bakkbone-florist-companion");
 		$ft = __("Fully Booked", "bakkbone-florist-companion");
+		$events = [];
 		
 		foreach($orders as $order){
 			$id = $order->get_id();
-			if($order->get_meta('_delivery_timestamp',true) !== ''){
-				$url = $order->get_edit_order_url();
-				$ws = admin_url('admin-ajax.php?action=bkf_dw&order_id='.$id.'&nonce='.wp_create_nonce('bkf'));
-				$date = wp_date("Y-m-d",$order->get_meta('_delivery_timestamp',true));
-				$recipient = str_replace('"', '\"', $order->get_shipping_first_name().' '.$order->get_shipping_last_name());
-				$customer = str_replace('"', '\"', $order->get_billing_first_name().' '.$order->get_billing_last_name());
-				$suburb = str_replace('"', '\"', $order->get_shipping_city());
-				if($order->needs_shipping_address()){
-					$address = $order->get_formatted_shipping_address().'<br/>'.esc_html($order->get_shipping_phone()).'<br/>'.esc_html($order->get_meta('_shipping_notes', true));
-					if($order->get_meta('_delivery_timeslot_id',true) !== ''){
-						$allts = bkf_get_timeslots_associative();
-						$tsid = 'ts'.$order->get_meta('_delivery_timeslot_id',true);
-						$ts = $allts[$tsid];
-						if($ts){
-							$start = $ts['start'];
-							$end = $ts['end'];
-							echo str_replace(["\r","\n"],"<br/>",'{ title: "#'.$order->get_id().' - '. $recipient . ', ' . $suburb . '", url: "'.html_entity_decode($url).'", start: "'.$date.' '.$start.':00", end: "'.$date.' '.$end.':00", classNames: ["shipped"], wsurl: "'.$ws.'", content: "'.bkf_get_timeslot_string($order->get_meta('_delivery_timeslot_id',true)).'<br/>'.$address.'" }, ');
-						} else {
-							$timeslot = $order->get_meta('_delivery_timeslot',true);
-							$array = explode(" - ",$timeslot);
-							$start = date("H:i",strtotime($array[0]));
-							$end = date("H:i",strtotime($array[1]));
-							echo str_replace(["\r","\n"],"<br/>",'{ title: "#'.$order->get_id().' - '. $recipient . ', ' . $suburb . '", url: "'.html_entity_decode($url).'", start: "'.$date.' '.$start.':00", end: "'.$date.' '.$end.':00", classNames: ["shipped"], wsurl: "'.$ws.'", content: "'.$timeslot.'<br/>'.$address.'" }, ');
-						}
-					} elseif($order->get_meta('_delivery_timeslot',true) !== '') {
-						$timeslot = $order->get_meta('_delivery_timeslot',true);
-						$array = explode(" - ",$timeslot);
-						$start = date("H:i",strtotime($array[0]));
-						$end = date("H:i",strtotime($array[1]));
-						echo str_replace(["\r","\n"],"<br/>",'{ title: "#'.$order->get_id().' - '. $recipient . ', ' . $suburb . '", url: "'.html_entity_decode($url).'", start: "'.$date.' '.$start.':00", end: "'.$date.' '.$end.':00", classNames: ["shipped"], wsurl: "'.$ws.'", content: "'.$timeslot.'<br/>'.$address.'" }, ');
-					} else {
-						echo str_replace(["\r","\n"],"<br/>",'{ title: "#'.$order->get_id().' - '. $recipient . ', ' . $suburb . '", url: "'.html_entity_decode($url).'", start: "'.$date.'", classNames: ["shipped"], wsurl: "'.$ws.'", content: "'.$address.'" }, ');
-					}
-				} else {
-					if($order->get_meta('_delivery_timeslot_id',true) !== ''){
-						$allts = bkf_get_timeslots_associative();
-						$tsid = 'ts'.$order->get_meta('_delivery_timeslot_id',true);
-						$ts = $allts[$tsid];
-						if($ts){
-							$start = $ts['start'];
-							$end = $ts['end'];
-							echo str_replace(["\r","\n"],"<br/>",'{ title: "#'.$order->get_id().' - '.esc_html__('Pickup', 'bakkbone-florist-companion').', '.$customer.'", url: "'.html_entity_decode($url).'", start: "'.$date.' '.$start.':00", end: "'.$date.' '.$end.':00", classNames: ["unshipped"], wsurl: "'.$ws.'", content: "'.bkf_get_timeslot_string($order->get_meta('_delivery_timeslot_id',true)).'" }, ');
-						} else {
-							$timeslot = $order->get_meta('_delivery_timeslot',true);
-							$array = explode(" - ",$timeslot);
-							$start = date("H:i",strtotime($array[0]));
-							$end = date("H:i",strtotime($array[1]));
-							echo str_replace(["\r","\n"],"<br/>",'{ title: "#'.$order->get_id().' - '.esc_html__('Pickup', 'bakkbone-florist-companion').', '.$customer.'", url: "'.html_entity_decode($url).'", start: "'.$date.' '.$start.':00", end: "'.$date.' '.$end.':00", classNames: ["unshipped"], wsurl: "'.$ws.'", content: "'.$timeslot.'" }, ');
-						}
-					} elseif($order->get_meta('_delivery_timeslot',true) !== '') {
-						$timeslot = $order->get_meta('_delivery_timeslot',true);
-						$array = explode(" - ",$timeslot);
-						$start = date("H:i",strtotime($array[0]));
-						$end = date("H:i",strtotime($array[1]));
-						echo str_replace(["\r","\n"],"<br/>",'{ title: "#'.$order->get_id().' - '.esc_html__('Pickup', 'bakkbone-florist-companion').', '.$customer.'", url: "'.html_entity_decode($url).'", start: "'.$date.' '.$start.':00", end: "'.$date.' '.$end.':00", classNames: ["unshipped"], wsurl: "'.$ws.'", content: "'.$timeslot.'" }, ');
-					} else {
-						echo str_replace(["\r","\n"],"<br/>",'{ title: "#'.$order->get_id().' - '.esc_html__('Pickup', 'bakkbone-florist-companion').', '.$customer.'", url: "'.html_entity_decode($url).'", start: "'.$date.'", classNames: ["unshipped"], wsurl: "'.$ws.'", content: "'.$order->get_meta('_delivery_date',true).'" }, ');
-					}
-				}
-				
+			if($order->get_meta('_delivery_timestamp',true) === ''){
+				continue;
 			}
+			$event = array(
+				'url' => esc_url_raw(html_entity_decode($order->get_edit_order_url())),
+				'wsurl' => esc_url_raw(admin_url('admin-ajax.php?action=bkf_dw&order_id='.$id.'&nonce='.wp_create_nonce('bkf'))),
+			);
+			$date = wp_date("Y-m-d",$order->get_meta('_delivery_timestamp',true));
+			$start = '';
+			$end = '';
+			$timeslot = '';
+			if($order->get_meta('_delivery_timeslot_id',true) !== ''){
+				$allts = bkf_get_timeslots_associative();
+				$ts = $allts['ts'.$order->get_meta('_delivery_timeslot_id',true)] ?? null;
+				if($ts){
+					$start = $ts['start'];
+					$end = $ts['end'];
+					$timeslot = bkf_get_timeslot_string($order->get_meta('_delivery_timeslot_id',true));
+				} else {
+					$timeslot = $order->get_meta('_delivery_timeslot',true);
+				}
+			} elseif($order->get_meta('_delivery_timeslot',true) !== '') {
+				$timeslot = $order->get_meta('_delivery_timeslot',true);
+			}
+			if($timeslot !== '' && $start === ''){
+				$array = explode(" - ",$timeslot);
+				$start = date("H:i",strtotime($array[0]));
+				$end = date("H:i",strtotime($array[1] ?? ''));
+			}
+			if($start !== ''){
+				$event['start'] = $date.' '.$start.':00';
+				$event['end'] = $date.' '.$end.':00';
+			} else {
+				$event['start'] = $date;
+			}
+			$timeslot_html = $timeslot !== '' ? esc_html($timeslot) : '';
+			if($order->needs_shipping_address()){
+				$address = wp_kses($order->get_formatted_shipping_address(), ['br' => []]).'<br/>'.esc_html($order->get_shipping_phone()).'<br/>'.nl2br(esc_html($order->get_meta('_shipping_notes', true)));
+				$event['title'] = '#'.$id.' - '.$order->get_shipping_first_name().' '.$order->get_shipping_last_name().', '.$order->get_shipping_city();
+				$event['classNames'] = ['shipped'];
+				$event['content'] = $timeslot_html !== '' ? $timeslot_html.'<br/>'.$address : $address;
+			} else {
+				$event['title'] = '#'.$id.' - '.__('Pickup', 'bakkbone-florist-companion').', '.$order->get_billing_first_name().' '.$order->get_billing_last_name();
+				$event['classNames'] = ['unshipped'];
+				$event['content'] = $timeslot_html !== '' ? $timeslot_html : esc_html($order->get_meta('_delivery_date',true));
+			}
+			$events[] = $event;
 		}
 		foreach($closed as $unix => $data){
-			$string = wp_date("Y-m-d", $unix);
-			echo '{ title: \''.$ct.'\', start: \'' . $string . '\', display: \'background\', className: \'closedbg\' }, ';
+			$events[] = array('title' => $ct, 'start' => wp_date("Y-m-d", $unix), 'display' => 'background', 'className' => 'closedbg');
 		}
 		foreach($full as $unix => $data){
-			$string = wp_date("Y-m-d", $unix);
-			echo '{ title: \''.$ft.'\', start: \''.$string.'\', display: \'background\', className: \'fullbg\' }, ';
+			$events[] = array('title' => $ft, 'start' => wp_date("Y-m-d", $unix), 'display' => 'background', 'className' => 'fullbg');
 		}
-		if(get_option('bkf_dd_setting')['monday'] == false){
-			echo '{ title: \''.$gt.'\', startRecur: "'.bkf_get_monday().'", daysOfWeek: \'1\', display: \'background\', className: \'closedbg\' }, ';
+		$weekdays = array('monday' => '1', 'tuesday' => '2', 'wednesday' => '3', 'thursday' => '4', 'friday' => '5', 'saturday' => '6', 'sunday' => '0');
+		foreach($weekdays as $day => $num){
+			if(get_option('bkf_dd_setting')[$day] == false){
+				$events[] = array('title' => $gt, 'startRecur' => bkf_get_monday(), 'daysOfWeek' => $num, 'display' => 'background', 'className' => 'closedbg');
+			}
 		}
-		if(get_option('bkf_dd_setting')['tuesday'] == false){
-			echo '{ title: \''.$gt.'\', startRecur: "'.bkf_get_monday().'", daysOfWeek: \'2\', display: \'background\', className: \'closedbg\' }, ';
-		}
-		if(get_option('bkf_dd_setting')['wednesday'] == false){
-			echo '{ title: \''.$gt.'\', startRecur: "'.bkf_get_monday().'", daysOfWeek: \'3\', display: \'background\', className: \'closedbg\' }, ';
-		}
-		if(get_option('bkf_dd_setting')['thursday'] == false){
-			echo '{ title: \''.$gt.'\', startRecur: "'.bkf_get_monday().'", daysOfWeek: \'4\', display: \'background\', className: \'closedbg\' }, ';
-		}
-		if(get_option('bkf_dd_setting')['friday'] == false){
-			echo '{ title: \''.$gt.'\', startRecur: "'.bkf_get_monday().'", daysOfWeek: \'5\', display: \'background\', className: \'closedbg\' }, ';
-		}
-		if(get_option('bkf_dd_setting')['saturday'] == false){
-			echo '{ title: \''.$gt.'\', startRecur: "'.bkf_get_monday().'", daysOfWeek: \'6\', display: \'background\', className: \'closedbg\' }, ';
-		}
-		if(get_option('bkf_dd_setting')['sunday'] == false){
-			echo '{ title: \''.$gt.'\', startRecur: "'.bkf_get_monday().'", daysOfWeek: \'0\', display: \'background\', className: \'closedbg\' }, ';
-		}
+		echo wp_json_encode($events, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_APOS);
 		?>
-		]
 		});
 		calendar.render();
 	  });

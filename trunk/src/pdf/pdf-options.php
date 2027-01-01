@@ -12,6 +12,8 @@ class BKF_PDF_Options{
 
 	private $bkf_pdf_setting = [];
 
+	private $temp_files = [];
+
 	function __construct(){
 		global $bkf_pdf_version;
 		$bkf_pdf_version = 1;
@@ -55,51 +57,53 @@ class BKF_PDF_Options{
 	}
 	
 	function bkf_attach_pdf_to_emails( $attachments, $email_id, $order, $email ) {
-		$email_ids = array( 'customer_invoice', 'customer_processing_order', 'customer_completed_order' );
-		if ( in_array ( $email_id, $email_ids ) ) {
-			$invtitle = get_option('bkf_pdf_setting')['inv_title'];
-			$order_id = $order->get_id();
-			$pdf = new BKF_PDF_Core();
-			$thepdf = $pdf->invoice($order_id);
-			$thispdf = $thepdf->output();
-			$upload_dir = wp_upload_dir();
-			$filename = $upload_dir['basedir'].'/bkfpdf/'.$invtitle.'_'.$order_id.'.pdf';
-			$pdfdir = dirname($filename);
-			if (!is_dir($pdfdir))
-			{
-				mkdir($pdfdir, 0755, true);
-			}
-			if(file_exists($filename)){
-				unlink($filename);
-			}
-			$afile = fopen($filename, "x+");
-			fwrite($afile, $thispdf);
-			fclose($afile);
-			$attachments[] = $filename;
+		if ( ! $order instanceof WC_Order ) {
+			return $attachments;
 		}
-		$email_ids = array( 'new_order', 'petals_new' );
-		if ( in_array ( $email_id, $email_ids ) ) {
-			$wstitle = get_option('bkf_pdf_setting')['ws_title'];
-			$order_id = $order->get_id();
+		$order_id = $order->get_id();
+		if ( in_array( $email_id, array( 'customer_invoice', 'customer_processing_order', 'customer_completed_order' ), true ) ) {
 			$pdf = new BKF_PDF_Core();
-			$thepdf = $pdf->worksheet($order_id);
-			$thispdf = $thepdf->output();
-			$upload_dir = wp_upload_dir();
-			$filename = $upload_dir['basedir'].'/bkfpdf/'.$wstitle.'_'.$order_id.'.pdf';
-			$pdfdir = dirname($filename);
-			if (!is_dir($pdfdir))
-			{
-				mkdir($pdfdir, 0755, true);
+			$file = $this->write_temp_pdf($pdf->invoice($order_id)->output(), get_option('bkf_pdf_setting')['inv_title'].'_'.$order_id.'.pdf');
+			if ( $file ) {
+				$attachments[] = $file;
 			}
-			if(file_exists($filename)){
-				unlink($filename);
+		}
+		if ( in_array( $email_id, array( 'new_order', 'petals_new' ), true ) ) {
+			$pdf = new BKF_PDF_Core();
+			$file = $this->write_temp_pdf($pdf->worksheet($order_id)->output(), get_option('bkf_pdf_setting')['ws_title'].'_'.$order_id.'.pdf');
+			if ( $file ) {
+				$attachments[] = $file;
 			}
-			$afile = fopen($filename, "x+");
-			fwrite($afile, $thispdf);
-			fclose($afile);
-			$attachments[] = $filename;
 		}
 		return $attachments;
+	}
+
+	// The random folder keeps the file private even if the temp dir falls back to a web-served location.
+	private function write_temp_pdf($contents, $name){
+		$dir = trailingslashit(get_temp_dir()).'bkfpdf-'.wp_generate_password(24, false);
+		if ( ! wp_mkdir_p($dir) ) {
+			return false;
+		}
+		$file = $dir.'/'.sanitize_file_name($name);
+		if ( false === file_put_contents($file, $contents) ) {
+			return false;
+		}
+		if ( empty($this->temp_files) ) {
+			add_action('shutdown', [$this, 'delete_temp_pdfs']);
+		}
+		$this->temp_files[] = $file;
+		return $file;
+	}
+
+	function delete_temp_pdfs(){
+		foreach ( $this->temp_files as $file ) {
+			wp_delete_file($file);
+			$dir = dirname($file);
+			if ( is_dir($dir) ) {
+				rmdir($dir);
+			}
+		}
+		$this->temp_files = [];
 	}
 
 	function add_pdf_downloads( $order ) {
